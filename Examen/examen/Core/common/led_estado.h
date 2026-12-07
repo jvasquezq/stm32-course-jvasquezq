@@ -1,5 +1,5 @@
 /* ============================================================================
- * led_estado.h - Control del LED de estado (LED2) mediante STM32 HAL
+ * led_estado.h - LED de estado (PH1) con parpadeo de 250 ms hecho por el TIM4
  * ============================================================================ */
 
 #ifndef COMMON_LED_ESTADO_H_
@@ -7,10 +7,14 @@
 
 #include "stm32f4xx_hal.h"
 
-/* Configura el pin PH1 como salida digital e inicia el temporizador */
-void led_estado_init(void);
+/* Pin fisico del LED de estado */
+#define LED_ESTADO_PUERTO   GPIOH
+#define LED_ESTADO_PIN      GPIO_PIN_1
 
-/* Alterna el estado del LED cada 250 ms sin bloquear el procesador */
-void led_estado_loop(void);
+/* Manejador del TIM4 (se usa en TIM4_IRQHandler dentro de stm32f4xx_it.c) */
+extern TIM_HandleTypeDef htim4_led;
+
+/* Configura PH1 como salida y arranca el TIM4 con interrupcion cada 250 ms */
+void led_estado_init(void);
 
 #endif /* COMMON_LED_ESTADO_H_ */

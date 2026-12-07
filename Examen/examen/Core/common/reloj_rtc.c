@@ -55,13 +55,15 @@ uint8_t rtc_reloj_init(void)
     return 1U;
 }
 
-/* Escribe segundos, minutos y horas en los registros 0x00, 0x01 y 0x02 del RTC externo */
-void rtc_reloj_set_hora(uint8_t horas, uint8_t minutos, uint8_t segundos){
+/* Escribe segundos, minutos y horas en los registros 0x00, 0x01 y 0x02 del RTC externo.
+ * Retorna 1 si se escribio bien, 0 si los datos son invalidos o el I2C fallo. */
+uint8_t rtc_reloj_set_hora(uint8_t horas, uint8_t minutos, uint8_t segundos)
+{
     uint8_t buffer[3];
 
     if (horas > 23U || minutos > 59U || segundos > 59U)
     {
-        return;
+        return 0U; /* Hora invalida: no se escribe nada */
     }
 
     /* Prepara los 3 bytes en formato BCD (bit 7 de segundos en 0 = reloj activo,
@@ -71,18 +73,23 @@ void rtc_reloj_set_hora(uint8_t horas, uint8_t minutos, uint8_t segundos){
     buffer[2] = dec_a_bcd(horas) & 0x3FU;
 
     /* Escribe de golpe los 3 registros empezando en 0x00 */
-    HAL_I2C_Mem_Write(&hi2c1, RTC_EXT_ADDR_I2C, RTC_REG_SEGUNDOS,
-                      I2C_MEMADD_SIZE_8BIT, buffer, 3U, 100U);
+    if (HAL_I2C_Mem_Write(&hi2c1, RTC_EXT_ADDR_I2C, RTC_REG_SEGUNDOS,
+                          I2C_MEMADD_SIZE_8BIT, buffer, 3U, 100U) != HAL_OK)
+    {
+        return 0U; /* El chip no respondio */
+    }
+    return 1U;
 }
 
-/* Escribe dia, mes y ano en los registros 0x04, 0x05 y 0x06 del RTC externo */
-void rtc_reloj_set_fecha(uint8_t dia, uint8_t mes, uint8_t anio)
+/* Escribe dia, mes y ano en los registros 0x04, 0x05 y 0x06 del RTC externo.
+ * Retorna 1 si se escribio bien, 0 si los datos son invalidos o el I2C fallo. */
+uint8_t rtc_reloj_set_fecha(uint8_t dia, uint8_t mes, uint8_t anio)
 {
     uint8_t buffer[3];
 
     if (dia < 1U || dia > 31U || mes < 1U || mes > 12U || anio > 99U)
     {
-        return;
+        return 0U; /* Fecha invalida: no se escribe nada */
     }
 
     /* Registro 0x04 = Dia del mes, 0x05 = Mes, 0x06 = Ano (00 a 99) */
@@ -91,18 +98,23 @@ void rtc_reloj_set_fecha(uint8_t dia, uint8_t mes, uint8_t anio)
     buffer[2] = dec_a_bcd(anio);
 
     /* Escribe de golpe los 3 registros empezando en 0x04 */
-    HAL_I2C_Mem_Write(&hi2c1, RTC_EXT_ADDR_I2C, 0x04U,
-                      I2C_MEMADD_SIZE_8BIT, buffer, 3U, 100U);
+    if (HAL_I2C_Mem_Write(&hi2c1, RTC_EXT_ADDR_I2C, 0x04U,
+                          I2C_MEMADD_SIZE_8BIT, buffer, 3U, 100U) != HAL_OK)
+    {
+        return 0U; /* El chip no respondio */
+    }
+    return 1U;
 }
 
-/* Lee de una sola rafaga los 7 registros de tiempo/fecha (0x00 a 0x06) del RTC externo */
-void rtc_reloj_get(rtc_fecha_hora_t *datos)
+/* Lee de una sola rafaga los 7 registros de tiempo/fecha (0x00 a 0x06) del RTC externo.
+ * Retorna 1 si la lectura fue correcta, 0 si fallo. */
+uint8_t rtc_reloj_get(rtc_fecha_hora_t *datos)
 {
     uint8_t raw[7] = {0};
 
     if (datos == NULL)
     {
-        return;
+        return 0U;
     }
 
     /* Lee 7 bytes consecutivos desde el registro 0x00:
@@ -111,7 +123,7 @@ void rtc_reloj_get(rtc_fecha_hora_t *datos)
     if (HAL_I2C_Mem_Read(&hi2c1, RTC_EXT_ADDR_I2C, RTC_REG_SEGUNDOS,
                          I2C_MEMADD_SIZE_8BIT, raw, 7U, 100U) != HAL_OK)
     {
-        return;
+        return 0U; /* El chip no respondio: no se tocan los datos anteriores */
     }
 
     /* Convierte cada byte desde BCD a decimal aplicando las mascaras de bits de control */
@@ -121,4 +133,5 @@ void rtc_reloj_get(rtc_fecha_hora_t *datos)
     datos->dia      = bcd_a_dec(raw[4] & 0x3FU);
     datos->mes      = bcd_a_dec(raw[5] & 0x1FU); /* Ignora bit 7 (Century) */
     datos->anio     = bcd_a_dec(raw[6]);
+    return 1U;
 }

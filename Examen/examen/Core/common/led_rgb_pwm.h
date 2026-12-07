@@ -1,19 +1,42 @@
-#ifndef LED_RGB_H                   /* Evita que el archivo se incluya dos veces en la compilacion */
-#define LED_RGB_H                   /* Define la etiqueta de proteccion contra inclusion multiple */
-#define LED_RGB_PWM_PERIOD    999U  /* Resolucion de 1000 pasos (0 a 999) - usar este mismo valor en Paso 2 */
-#define LED_RGB_PWM_PRESCALER 99U   /* Ajustar segun tu reloj: 15U (16 MHz), 83U (84 MHz) o 99U (100 MHz) */
-#define LED_RGB_BREATH_TABLE_SIZE 2000U /* 2000 / 1000 Hz = 2.0 s por respiracion */
+/* ============================================================================
+ * led_rgb_pwm.h - LED RGB con PWM en TIM3 (PA6=R, PA7=G, PB1=B) y DMA
+ * ============================================================================ */
 
-#include <stdint.h>                 /* Incluye tipos enteros estandar como uint8_t */
+#ifndef LED_RGB_H                   /* Evita que el archivo se incluya dos veces */
+#define LED_RGB_H
 
-#define LED_RGB_ANODO_COMUN   0U    /* 0 = catodo comun (comun a GND); 1 = anodo comun (comun a 3.3V) */
+#include <stdint.h>                 /* Tipos enteros estandar como uint8_t */
+#include "stm32f4xx_hal.h"          /* Tipo DMA_HandleTypeDef */
 
-void led_rgb_init(void);            /* Prototipo: configura pines PA6, PA7, PB1 y PWM en TIM3 */
-void led_rgb_set_color(uint8_t r, uint8_t g, uint8_t b); /* Prototipo: fija intensidad manual (0-255) por color */
-void led_rgb_set_nivel(uint8_t porcentaje);              /* Prototipo: convierte un nivel (0-100%) a color verde-amarillo-rojo */
-void led_rgb_apagar(void);          /* Prototipo: apaga los tres canales del LED RGB */
+#define LED_RGB_PWM_PERIOD        999U  /* 1000 pasos de ciclo util (0 a 999) -> PWM de 1 kHz */
+#define LED_RGB_PWM_PRESCALER     199U   /* 200 MHz / (199 + 1)  en el contador del TIM3 */
+#define LED_RGB_BREATH_TABLE_SIZE 2000U /* 2000 pasos / 1000 Hz = 2 s por respiracion */
+#define LED_RGB_ANODO_COMUN       1     /* Tipo de LED: 1 = anodo comun (comun a 3.3 V); 0 = catodo comun (comun a GND) */
 
-/* Activa (1) o desactiva (0) la respiracion en cada canal del LED RGB */
-void led_rgb_set_breath_colors(uint8_t rojo, uint8_t verde, uint8_t azul);
+/* Modos de funcionamiento del LED RGB */
+typedef enum
+{
+    LED_RGB_MODO_FIJO = 0,          /* Brillo fijo por color (comando rgb) */
+    LED_RGB_MODO_RESPIRACION        /* Brillo senoidal con DMA (comando rgbRespirar) */
+} led_rgb_modo_t;
 
-#endif /* LED_RGB_H */              /* Cierra la proteccion contra inclusion multiple */
+/* Estado actual del LED, para mostrarlo en la OLED y por UART */
+typedef struct
+{
+    led_rgb_modo_t modo;            /* Modo actual */
+    uint8_t r;                      /* Rojo  en % (0-100) */
+    uint8_t g;                      /* Verde en % (0-100) */
+    uint8_t b;                      /* Azul  en % (0-100) */
+} led_rgb_estado_t;
+
+/* Manejador del DMA (se usa en DMA1_Stream2_IRQHandler) */
+extern DMA_HandleTypeDef hdma_tim3_up;
+
+void led_rgb_init(void);                                  /* Configura pines, TIM3 y DMA */
+void led_rgb_set_color(uint8_t r, uint8_t g, uint8_t b);  /* Modo fijo: brillo 0-100 % por color */
+void led_rgb_respirar(uint8_t r, uint8_t g, uint8_t b);   /* Modo respiracion: 1 = respira, 0 = apagado */
+void led_rgb_set_nivel(uint8_t porcentaje);               /* Nivel 0-100 % como verde-amarillo-rojo */
+void led_rgb_apagar(void);                                /* Apaga los tres colores */
+led_rgb_estado_t led_rgb_get_estado(void);                /* Lee el estado actual */
+
+#endif /* LED_RGB_H */

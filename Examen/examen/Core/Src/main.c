@@ -1,5 +1,6 @@
 /* ============================================================================
- * main.c - Punto de entrada y director de orquesta del programa
+ * main.c - Punto de entrada 
+ * Examen Taller V 2026-2
  * Autor: Juliana Andrea Vasquez Quintero
  *
  * Que hace este codigo:
@@ -16,7 +17,7 @@
 int main(void)
 {
     /* 1. Prepara la libreria HAL y el contador de milisegundos (HAL_GetTick) */
-    HAL_Init();
+        HAL_Init();
 
     /* 2. Inicializa la etapa activa (reloj, pines/LED LD2, UART, DMA, PWM, etc.) */
     app_init();

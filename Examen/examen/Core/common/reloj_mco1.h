@@ -21,4 +21,8 @@ void reloj_mco1_set_fuente(mco1_fuente_t fuente);
 /* Funcion publica para que el puerto serial cambie el divisor (1, 2, 3, 4 o 5) en vivo */
 void reloj_mco1_set_prescaler(uint8_t div);
 
+/* Consultas para mostrar la configuracion actual por UART (comando mcoEstado) */
+mco1_fuente_t reloj_mco1_get_fuente(void);
+uint8_t reloj_mco1_get_prescaler(void);
+
 #endif /* RELOJ_MCO1_H */

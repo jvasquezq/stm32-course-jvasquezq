@@ -17,13 +17,13 @@ typedef struct {
  * Retorna 1 si el chip RTC respondio en el bus I2C, o 0 si no esta conectado. */
 uint8_t rtc_reloj_init(void);
 
-/* Escribe una nueva hora en el RTC externo (llamada por comando UART) */
-void rtc_reloj_set_hora(uint8_t horas, uint8_t minutos, uint8_t segundos);
+/* Escribe una nueva hora en el RTC externo (llamada por comando UART). Retorna 1 = ok */
+uint8_t rtc_reloj_set_hora(uint8_t horas, uint8_t minutos, uint8_t segundos);
 
-/* Escribe una nueva fecha en el RTC externo (llamada por comando UART) */
-void rtc_reloj_set_fecha(uint8_t dia, uint8_t mes, uint8_t anio);
+/* Escribe una nueva fecha en el RTC externo (llamada por comando UART). Retorna 1 = ok */
+uint8_t rtc_reloj_set_fecha(uint8_t dia, uint8_t mes, uint8_t anio);
 
-/* Lee la hora y fecha actuales desde el RTC externo por I2C */
-void rtc_reloj_get(rtc_fecha_hora_t *datos);
+/* Lee la hora y fecha actuales desde el RTC externo por I2C. Retorna 1 = ok */
+uint8_t rtc_reloj_get(rtc_fecha_hora_t *datos);
 
 #endif /* RELOJ_RTC_H */

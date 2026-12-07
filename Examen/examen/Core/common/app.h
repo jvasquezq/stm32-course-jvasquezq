@@ -1,23 +1,24 @@
 /* ============================================================================
- * Core/common/app.h - Puente entre el arranque del sistema y cada etapa
+ * Core/common/app.h - Puente entre main.c y la aplicacion del examen
  *
  * Que hace este codigo:
  * Sirve como un "menu" compartido para que main.c sepa que funciones existen
- * en la aplicacion sin importar en que etapa del curso estemos (Etapa 0, 1,
- * 2, 3 o 4). Todas las etapas usan exactamente estos dos mismos nombres.
+ * en la aplicacion. main.c solo llama app_init() una vez y app_loop() siempre.
  * ============================================================================ */
 
-/* Seguro anti-duplicados: evita que este archivo se cargue dos veces por error
-   si varios archivos .c lo incluyen al mismo tiempo. */
+/* Seguro anti-duplicados: evita que este archivo se cargue dos veces */
 #ifndef APP_H
 #define APP_H
 
-/* Avisa al compilador que existe una funcion de arranque inicial.
-   Se ejecuta una sola vez en main.c despues de encender el reloj y el LED LD2. */
+#include <stdint.h>
+
+/* Arranque: configura reloj, LED de estado, UART, RTC, ADC, RGB y OLED (una sola vez) */
 void app_init(void);
 
-/* Avisa al compilador que existe una funcion de trabajo continuo.
-   Se repite sin parar dentro del bucle infinito while (1) de main.c. */
+/* Trabajo continuo: atiende comandos UART, boton SW, lectura del RTC y la OLED */
 void app_loop(void);
+
+/* Cambia la pantalla de la OLED: 0 = joystick, 1 = fecha, 2 = RGB (comando 'oled') */
+void app_set_pantalla(uint8_t pantalla);
 
 #endif /* Cierra el seguro anti-duplicados iniciado arriba */
